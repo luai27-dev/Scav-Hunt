@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Great Hunt 🕵️</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1b2340;
+    --ink-deep:#12182e;
+    --parchment:#f6efe3;
+    --parchment-dim:#e9dfcc;
+    --brass:#c9a24b;
+    --brass-soft:#e3c882;
+    --teal:#7fb5b0;
+    --wrong:#d4726a;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--ink);
+    background-image:radial-gradient(ellipse at 50% -10%, #273258 0%, var(--ink) 55%, var(--ink-deep) 100%);
+    color:var(--parchment);
+    min-height:100dvh;
+    display:flex;flex-direction:column;align-items:center;
+    transition:background 1.2s ease;
+    overflow-x:hidden;
+  }
+  body.revealed{
+    background:#fdf3ef;
+    background-image:radial-gradient(ellipse at 50% -10%, #fff8f4 0%, #fdeee9 55%, #fbe3dd 100%);
+    color:#5a3a44;
+  }
+  .stage{width:100%;max-width:480px;padding:26px 20px 46px;display:flex;flex-direction:column;flex:1}
+  .display{font-family:'Fraunces',Georgia,serif}
+
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;min-height:26px}
+  .case-label{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--brass-soft);opacity:.85}
+  body.revealed .case-label{color:#c98a9b}
+  .progress-count{font-size:12px;letter-spacing:.08em;color:var(--parchment-dim);opacity:.8}
+  body.revealed .progress-count{color:#a97c88}
+
+  .card{
+    background:rgba(246,239,227,.045);
+    border:1px solid rgba(201,162,75,.35);
+    border-radius:var(--radius);
+    padding:26px 22px;
+    backdrop-filter:blur(4px);
+    animation:cardin .5s ease both;
+  }
+  body.revealed .card{background:rgba(255,255,255,.7);border-color:rgba(242,184,198,.8)}
+  @keyframes cardin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  .eyebrow{font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--brass);margin-bottom:12px}
+  body.revealed .eyebrow{color:#d087a0}
+  h1{font-size:clamp(30px,8vw,40px);line-height:1.08;font-weight:900;margin-bottom:14px}
+  h2{font-size:clamp(21px,6vw,27px);line-height:1.15;font-weight:700;margin-bottom:12px}
+  .puzzle-text{
+    font-family:'Fraunces',Georgia,serif;
+    font-size:18px;line-height:1.6;font-weight:500;
+    margin:2px 0 18px;white-space:pre-line;
+  }
+  p.body{font-size:15px;line-height:1.6;color:var(--parchment-dim);margin-bottom:12px}
+  body.revealed p.body{color:#8a6472}
+
+  .answer-row{display:flex;gap:10px}
+  input[type=text]{
+    flex:1;min-width:0;font-size:17px;padding:14px 16px;border-radius:12px;
+    border:1.5px solid rgba(201,162,75,.5);
+    background:rgba(18,24,46,.55);color:var(--parchment);outline:none;
+  }
+  input[type=text]:focus{border-color:var(--brass-soft);box-shadow:0 0 0 3px rgba(201,162,75,.18)}
+  input[type=text]::placeholder{color:rgba(246,239,227,.35)}
+  .btn{
+    font-size:15px;font-weight:600;padding:14px 20px;border-radius:12px;border:none;cursor:pointer;
+    background:var(--brass);color:var(--ink-deep);
+    transition:transform .12s ease, opacity .2s ease;
+  }
+  .btn:active{transform:scale(.96)}
+  .btn.full{width:100%;margin-top:10px}
+  .btn.ghost{background:transparent;color:var(--brass-soft);border:1.5px solid rgba(201,162,75,.5)}
+  .btn.big{font-size:17px;padding:17px 24px}
+  .btn:disabled{opacity:.4;cursor:default}
+
+  .hint-box{
+    margin-top:14px;padding:12px 14px;border-radius:10px;
+    background:rgba(127,181,176,.12);border-left:3px solid var(--teal);
+    font-size:14px;line-height:1.5;
+    animation:cardin .35s ease both;
+  }
+  .feedback{min-height:22px;margin-top:12px;font-size:14px;font-weight:600}
+  .feedback.bad{color:var(--wrong)}
+  .feedback.good{color:var(--brass-soft)}
+  .shake{animation:shake .4s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+
+  .toolbar{display:flex;gap:10px;margin-top:16px}
+  .toolbar .btn{flex:1;font-size:13px;padding:11px 10px}
+
+  /* ---------- GAME 1: memory pads ---------- */
+  .simon-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:280px;margin:6px auto 18px}
+  .simon-pad{
+    aspect-ratio:1;border-radius:16px;border:none;cursor:pointer;font-size:34px;
+    transition:transform .1s ease, filter .15s ease, box-shadow .15s ease;
+    filter:brightness(.55) saturate(.75);
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);
+  }
+  .simon-pad:active{transform:scale(.94)}
+  .simon-pad.lit{filter:brightness(1.25) saturate(1.2);box-shadow:0 0 26px rgba(255,255,255,.35), inset 0 0 0 2px rgba(255,255,255,.5);transform:scale(1.05)}
+  .simon-pad[data-i="0"]{background:#c96a5c}
+  .simon-pad[data-i="1"]{background:#5c8ac9}
+  .simon-pad[data-i="2"]{background:#6aa86e}
+  .simon-pad[data-i="3"]{background:#c9a24b}
+  .simon-status{text-align:center;font-size:14px;font-weight:600;min-height:22px;color:var(--parchment-dim);margin-bottom:8px;letter-spacing:.04em}
+  .simon-dots{display:flex;gap:7px;justify-content:center;margin-bottom:14px}
+  .sdot{width:10px;height:10px;border-radius:50%;background:rgba(246,239,227,.18);transition:background .2s}
+  .sdot.done{background:var(--brass-soft)}
+
+  /* ---------- GAME 2: steady hands ---------- */
+  .steady-track{
+    position:relative;height:56px;border-radius:14px;margin:8px 0 18px;
+    background:rgba(18,24,46,.6);
+    border:1px solid rgba(201,162,75,.4);
+    overflow:hidden;
+  }
+  .steady-zone{
+    position:absolute;top:0;bottom:0;
+    background:linear-gradient(180deg, rgba(201,162,75,.55), rgba(201,162,75,.3));
+    border-left:2px solid var(--brass-soft);
+    border-right:2px solid var(--brass-soft);
+  }
+  .steady-marker{
+    position:absolute;top:6px;bottom:6px;width:8px;border-radius:4px;left:0;
+    background:var(--parchment);
+    box-shadow:0 0 14px rgba(246,239,227,.7);
+  }
+  .steady-pips{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
+  .spip{width:14px;height:14px;border-radius:50%;background:rgba(246,239,227,.15);border:1.5px solid rgba(246,239,227,.3);transition:all .25s}
+  .spip.hit{background:var(--brass);border-color:var(--brass-soft);box-shadow:0 0 10px rgba(201,162,75,.6)}
+  .steady-status{text-align:center;font-size:14px;font-weight:600;min-height:22px;color:var(--parchment-dim);margin-bottom:10px}
+
+  /* ---------- GAME 3: the shuffle ---------- */
+  .shuffle-stage{
+    position:relative;height:170px;margin:6px 0 14px;
+    border-radius:14px;
+    background:rgba(18,24,46,.45);
+    border:1px solid rgba(201,162,75,.3);
+    overflow:hidden;
+  }
+  .shuffle-floor{
+    position:absolute;left:0;right:0;bottom:26px;height:2px;
+    background:rgba(201,162,75,.35);
+  }
+  .cup{
+    position:absolute;bottom:28px;width:26%;height:92px;
+    cursor:pointer;border:none;background:transparent;padding:0;
+    transition:left .32s cubic-bezier(.45,.05,.55,.95), transform .3s ease;
+    z-index:2;
+  }
+  .cup .cup-body{
+    width:100%;height:100%;
+    background:linear-gradient(160deg,#a3494f,#7c2f38);
+    border-radius:12px 12px 6px 6px;
+    box-shadow:inset 0 -10px 18px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.4);
+    display:flex;align-items:flex-start;justify-content:center;
+    padding-top:10px;font-size:20px;
+    border-top:3px solid #c9a24b;
+  }
+  .cup.lifted{transform:translateY(-58px)}
+  .cup:active .cup-body{filter:brightness(1.12)}
+  .shuffle-star{
+    position:absolute;bottom:32px;width:26%;
+    text-align:center;font-size:34px;z-index:1;
+    transition:left .32s ease;
+    filter:drop-shadow(0 0 10px rgba(227,200,130,.8));
+  }
+  .shuffle-status{text-align:center;font-size:14px;font-weight:600;min-height:22px;color:var(--parchment-dim);margin-bottom:10px}
+  .shuffle-pips{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
+
+  /* ---------- GAME 4: picture codes ---------- */
+  .rebus{text-align:center;font-size:52px;margin:4px 0 20px;letter-spacing:.1em}
+  .rebus-pips{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
+
+  /* ---------- THE BOARD (persistent scramble) ---------- */
+  .unlock-banner{
+    text-align:center;padding:11px 14px;border-radius:12px;margin-bottom:16px;
+    background:rgba(201,162,75,.14);border:1px solid rgba(201,162,75,.45);
+    font-size:14px;font-weight:600;color:var(--brass-soft);
+    animation:cardin .4s ease both;
+  }
+  .slots-area{margin:4px 0 18px}
+  .slot-word{display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+  .slot{
+    width:34px;height:44px;border-radius:8px;
+    border:1.5px dashed rgba(201,162,75,.55);
+    background:rgba(18,24,46,.35);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces',Georgia,serif;font-weight:900;font-size:22px;
+    cursor:pointer;transition:all .15s ease;color:var(--ink-deep);
+  }
+  body.revealed .slot{border-color:rgba(224,138,162,.7);background:rgba(255,255,255,.5)}
+  .slot.filled{
+    background:linear-gradient(160deg,#f6efe3,#ddd2ba);
+    border:1.5px solid #b9ad92;
+    box-shadow:0 3px 8px rgba(0,0,0,.3);
+  }
+  .slot.hinted{background:linear-gradient(160deg,#cfe6e3,#a8cfca);border:1.5px solid var(--teal)}
+  .tile-bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:8px;min-height:52px}
+  .bank-tile{
+    width:42px;height:52px;border-radius:9px;border:none;cursor:pointer;
+    background:linear-gradient(160deg,#f6efe3,#ddd2ba);
+    box-shadow:0 4px 10px rgba(0,0,0,.35);
+    font-family:'Fraunces',Georgia,serif;font-weight:900;font-size:24px;color:#6b5f45;
+    transition:transform .12s ease;
+  }
+  .bank-tile:active{transform:scale(.9)}
+  .bank-tile.used{visibility:hidden}
+  .bank-tile.locked{
+    background:linear-gradient(160deg,#2a3355,#1d2542);
+    color:rgba(246,239,227,.4);
+    box-shadow:inset 0 0 0 1.5px rgba(246,239,227,.15);
+    cursor:default;
+  }
+  .bank-tile.locked:active{transform:none}
+  .bank-tile.flip{animation:tileflip .55s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes tileflip{0%{transform:rotateY(90deg) scale(.7)}100%{transform:rotateY(0) scale(1)}}
+
+  /* finale */
+  .finale-word{display:block;font-weight:900;font-size:clamp(40px,12vw,64px);line-height:1.05;animation:risein .7s ease both}
+  .finale-word:nth-child(2){animation-delay:.35s}
+  .finale-word:nth-child(3){animation-delay:.7s;color:#d45f83}
+  @keyframes risein{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+  .finale-baby{font-size:64px;text-align:center;display:block;margin:18px 0 6px;animation:risein .7s 1.1s ease both}
+  .finale-note{text-align:center;font-size:16px;line-height:1.6;color:#8a6472;animation:risein .7s 1.4s ease both;margin-top:10px}
+
+  .confetti{position:fixed;top:-40px;pointer-events:none;z-index:50;font-size:22px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.85}}
+
+  .center{text-align:center}
+  .hidden{display:none !important}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+    .confetti{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <div class="topbar">
+    <span class="case-label display">Case Nº 9 · The Great Hunt</span>
+    <span class="progress-count" id="progressCount">0 / 16 letters</span>
+  </div>
+
+  <!-- INTRO -->
+  <div class="card" id="screen-intro">
+    <div class="eyebrow display">You have been summoned</div>
+    <h1 class="display">Sixteen letters.<br>One secret.</h1>
+    <p class="body">A secret message sits on the board — sixteen letter tiles, all face-down and locked.</p>
+    <p class="body">Five challenges stand in your way: a memory test, a test of steady hands, a cup shuffle, four picture codes, and one logic trap. Each victory flips a few tiles.</p>
+    <p class="body">Unlock them all, unscramble the message… and learn the secret. 😉</p>
+    <button class="btn big full" onclick="show('screen-simon');simonStart()">Accept the case →</button>
+  </div>
+
+  <!-- GAME 1: MEMORY -->
+  <div class="card" id="screen-simon" style="display:none">
+    <div class="eyebrow display">Challenge 1 of 5 · Memory</div>
+    <h2 class="display">Watch. Remember. Repeat.</h2>
+    <p class="body">The pads will flash a pattern of 5. Repeat it by tapping them in the same order. One wrong tap and it starts over.</p>
+    <div class="simon-dots" id="simonDots"></div>
+    <div class="simon-status" id="simonStatus">Get ready…</div>
+    <div class="simon-grid" id="simonGrid">
+      <button class="simon-pad" data-i="0">🌙</button>
+      <button class="simon-pad" data-i="1">⭐</button>
+      <button class="simon-pad" data-i="2">☁️</button>
+      <button class="simon-pad" data-i="3">☀️</button>
+    </div>
+    <div class="toolbar">
+      <button class="btn ghost" onclick="simonReplay()">Replay pattern</button>
+      <button class="btn ghost hidden" id="simonSkip" onclick="winPuzzle(0)">Mercy — skip</button>
+    </div>
+  </div>
+
+  <!-- GAME 2: STEADY HANDS -->
+  <div class="card" id="screen-steady" style="display:none">
+    <div class="eyebrow display">Challenge 2 of 5 · Steady Hands</div>
+    <h2 class="display">Stop the light in the gold zone.</h2>
+    <p class="body">Hit the zone <strong style="color:var(--brass-soft)">3 times</strong>. Careful — it shrinks after every hit.</p>
+    <div class="steady-pips" id="steadyPips"></div>
+    <div class="steady-status" id="steadyStatus">Tap STOP when the light is inside the gold zone.</div>
+    <div class="steady-track" id="steadyTrack">
+      <div class="steady-zone" id="steadyZone"></div>
+      <div class="steady-marker" id="steadyMarker"></div>
+    </div>
+    <button class="btn big full" id="steadyStopBtn" onclick="steadyStop()">STOP ✋</button>
+    <div class="toolbar">
+      <button class="btn ghost hidden" id="steadySkip" onclick="winPuzzle(1)">Mercy — skip</button>
+    </div>
+  </div>
+
+  <!-- GAME 3: THE SHUFFLE -->
+  <div class="card" id="screen-shuffle" style="display:none">
+    <div class="eyebrow display">Challenge 3 of 5 · The Shuffle</div>
+    <h2 class="display">Follow the star.</h2>
+    <p class="body">A star hides under one cup. Watch the shuffle, then tap where it ended up. Find it <strong style="color:var(--brass-soft)">2 times</strong> — the second shuffle is faster.</p>
+    <div class="shuffle-pips" id="shufflePips"></div>
+    <div class="shuffle-status" id="shuffleStatus">Keep your eyes on the star…</div>
+    <div class="shuffle-stage" id="shuffleStage">
+      <div class="shuffle-floor"></div>
+      <div class="shuffle-star" id="shuffleStar">⭐</div>
+      <button class="cup" data-cup="0" aria-label="Cup 1"><div class="cup-body">🎩</div></button>
+      <button class="cup" data-cup="1" aria-label="Cup 2"><div class="cup-body">🎩</div></button>
+      <button class="cup" data-cup="2" aria-label="Cup 3"><div class="cup-body">🎩</div></button>
+    </div>
+    <div class="toolbar">
+      <button class="btn ghost hidden" id="shuffleSkip" onclick="winPuzzle(2)">Mercy — skip</button>
+    </div>
+  </div>
+
+  <!-- GAME 4: PICTURE CODES -->
+  <div class="card" id="screen-rebus" style="display:none">
+    <div class="eyebrow display">Challenge 4 of 5 · Picture Codes</div>
+    <h2 class="display">Two pictures, one word.</h2>
+    <p class="body">Say each picture out loud, smoosh them together. Solve all <strong style="color:var(--brass-soft)">4</strong> to pass.</p>
+    <div class="rebus-pips" id="rebusPips"></div>
+    <div class="rebus" id="rebusPic"></div>
+    <div class="answer-row">
+      <input type="text" id="rebusInput" placeholder="One word…" autocomplete="off" autocapitalize="off" enterkeyhint="go">
+      <button class="btn" onclick="tryRebus()">Solve</button>
+    </div>
+    <div class="feedback" id="rebusFeedback" aria-live="polite"></div>
+    <div id="rebusHintArea"></div>
+    <div class="toolbar">
+      <button class="btn ghost" id="rebusHintBtn" onclick="rebusHint()">Hint for this one</button>
+      <button class="btn ghost hidden" id="rebusSkip" onclick="winPuzzle(3)">Mercy — skip</button>
+    </div>
+  </div>
+
+  <!-- GAME 5: LOGIC -->
+  <div class="card" id="screen-logic" style="display:none">
+    <div class="eyebrow display">Challenge 5 of 5 · Logic Trap</div>
+    <h2 class="display">The final gate.</h2>
+    <div class="puzzle-text display">A mother and a father have four daughters.
+Each daughter has exactly one brother.
+
+How many people are in the family?</div>
+    <div class="answer-row">
+      <input type="text" id="logicInput" placeholder="A number…" autocomplete="off" inputmode="numeric" enterkeyhint="go">
+      <button class="btn" onclick="tryLogic()">Answer</button>
+    </div>
+    <div class="feedback" id="logicFeedback" aria-live="polite"></div>
+    <div id="logicHintArea"></div>
+    <div class="toolbar">
+      <button class="btn ghost" id="logicHintBtn" onclick="logicHint()">Hint (2 left)</button>
+      <button class="btn ghost hidden" id="logicSkip" onclick="winPuzzle(4)">Mercy — skip</button>
+    </div>
+  </div>
+
+  <!-- THE BOARD -->
+  <div class="card" id="screen-board" style="display:none">
+    <div class="eyebrow display">The message board</div>
+    <div class="unlock-banner" id="unlockBanner"></div>
+    <h2 class="display" id="boardTitle">Four tiles flip over…</h2>
+    <p class="body">Tap a tile to place it in the next empty slot. Tap a placed letter to send it back. Locked tiles stay face-down until you earn them. Word lengths: 6 · 2 · 8.</p>
+    <div class="slots-area" id="slotsArea"></div>
+    <div class="tile-bank" id="tileBank"></div>
+    <div class="feedback" id="scrambleFeedback" aria-live="polite"></div>
+    <button class="btn big full" id="readBtn" onclick="checkScramble()">Read the message</button>
+    <button class="btn big full hidden" id="continueBtn"></button>
+    <div class="toolbar" id="boardToolbar">
+      <button class="btn ghost hidden" id="letterHintBtn" onclick="letterHint()">Reveal a letter (3 left)</button>
+      <button class="btn ghost hidden" id="finalRevealBtn" onclick="finale()">Show me the secret</button>
+    </div>
+  </div>
+
+  <!-- FINALE -->
+  <div class="card center" id="screen-finale" style="display:none">
+    <div class="eyebrow display" style="letter-spacing:.3em">The secret, at last</div>
+    <div style="margin:18px 0 8px">
+      <span class="finale-word display">ZAINEB</span>
+      <span class="finale-word display">IS</span>
+      <span class="finale-word display">PREGNANT</span>
+    </div>
+    <span class="finale-baby">👶</span>
+    <p class="finale-note">Case closed, detective.<br>A brand-new suspect arrives soon —<br>tiny hands, big heart. ❤️</p>
+  </div>
+
+</div>
+
+<script>
+/* ================= SHARED STATE ================= */
+const TARGET_WORDS = ["ZAINEB","IS","PREGNANT"];
+const TARGET_FLAT = TARGET_WORDS.join("");     // 16 letters
+const TOTAL_TILES = TARGET_FLAT.length;
+const TILES_PER_GAME = [3,3,3,3,4];            // 16 total across 5 wins
+const NUM_GAMES = 5;
+
+let puzzlesWon = 0;
+let bankTiles = [];          // [{ch, used, locked}] — fixed shuffled order for the whole game
+let slotFill = [];           // per slot: {ch, bankIndex} | {ch, hint:true} | null
+let letterHintsLeft = 3;
+let wrongScrambleTries = 0;
+
+const $ = id => document.getElementById(id);
+const screens = ["screen-intro","screen-simon","screen-steady","screen-shuffle","screen-rebus","screen-logic","screen-board","screen-finale"];
+const gameScreens = ["screen-simon","screen-steady","screen-shuffle","screen-rebus","screen-logic"];
+const GAME_NAMES = ["Memory","Steady Hands","The Shuffle","Picture Codes","Logic Trap"];
+
+function show(id){
+  screens.forEach(s => $(s).style.display = "none");
+  $(id).style.display = "block";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function initBank(){
+  const letters = TARGET_FLAT.split("");
+  do {
+    for(let i=letters.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [letters[i],letters[j]] = [letters[j],letters[i]];
+    }
+  } while(letters.join("").includes("ZAINEB") || letters.join("").includes("PREGNANT"));
+  bankTiles = letters.map(ch => ({ch, used:false, locked:true}));
+  slotFill = new Array(TOTAL_TILES).fill(null);
+}
+
+function updateProgress(){
+  const unlocked = bankTiles.filter(t=>!t.locked).length;
+  $("progressCount").textContent = unlocked + " / " + TOTAL_TILES + " letters";
+}
+
+/* ================= WIN -> UNLOCK BOARD PORTION ================= */
+function winPuzzle(index){
+  puzzlesWon = index + 1;
+  // unlock this game's share of tiles
+  const share = TILES_PER_GAME[index];
+  let unlockedNow = 0;
+  const newIdx = [];
+  for(let i=0;i<bankTiles.length && unlockedNow<share;i++){
+    if(bankTiles[i].locked){
+      bankTiles[i].locked = false;
+      newIdx.push(i);
+      unlockedNow++;
+    }
+  }
+  updateProgress();
+
+  const allDone = puzzlesWon >= NUM_GAMES;
+  $("unlockBanner").textContent = "✓ " + GAME_NAMES[index] + " beaten — " + unlockedNow + " tiles unlocked!";
+  $("boardTitle").textContent = allDone
+    ? "All sixteen letters are yours."
+    : unlockedNow + " tiles flip over…";
+
+  if(allDone){
+    $("continueBtn").classList.add("hidden");
+    $("readBtn").classList.remove("hidden");
+    $("letterHintBtn").classList.remove("hidden");
+  } else {
+    $("readBtn").classList.add("hidden");
+    $("letterHintBtn").classList.add("hidden");
+    const cb = $("continueBtn");
+    cb.classList.remove("hidden");
+    cb.textContent = "Next challenge: " + GAME_NAMES[puzzlesWon] + " →";
+    cb.onclick = ()=>{
+      const next = gameScreens[puzzlesWon];
+      show(next);
+      if(next === "screen-steady") steadyStart();
+      if(next === "screen-shuffle") shuffleStart();
+      if(next === "screen-rebus") rebusStart();
+    };
+  }
+  renderScramble(newIdx);
+  show("screen-board");
+}
+
+/* ================= GAME 1: MEMORY ================= */
+const SIMON_LEN = 5;
+let simonSeq = [], simonPos = 0, simonPlaying = false, simonFails = 0;
+
+function simonStart(){
+  simonSeq = [];
+  for(let i=0;i<SIMON_LEN;i++) simonSeq.push(Math.floor(Math.random()*4));
+  simonFails = 0;
+  $("simonSkip").classList.add("hidden");
+  buildSimonDots();
+  setTimeout(simonPlay, 700);
+}
+
+function buildSimonDots(){
+  const dots = $("simonDots");
+  dots.innerHTML = "";
+  for(let i=0;i<SIMON_LEN;i++){
+    const d = document.createElement("div");
+    d.className = "sdot" + (i < simonPos ? " done" : "");
+    dots.appendChild(d);
+  }
+}
+
+function simonPlay(){
+  simonPlaying = true;
+  simonPos = 0;
+  buildSimonDots();
+  $("simonStatus").textContent = "Watch carefully…";
+  const pads = document.querySelectorAll(".simon-pad");
+  let i = 0;
+  const step = ()=>{
+    if(i >= simonSeq.length){
+      simonPlaying = false;
+      $("simonStatus").textContent = "Your turn — repeat the pattern.";
+      return;
+    }
+    const pad = pads[simonSeq[i]];
+    pad.classList.add("lit");
+    setTimeout(()=>{
+      pad.classList.remove("lit");
+      i++;
+      setTimeout(step, 220);
+    }, 520);
+  };
+  step();
+}
+
+function simonReplay(){ if(!simonPlaying) simonPlay(); }
+
+document.addEventListener("DOMContentLoaded", ()=>{
+  initBank();
+  updateProgress();
+  document.querySelectorAll(".simon-pad").forEach(pad=>{
+    pad.addEventListener("click", ()=>{
+      if(simonPlaying) return;
+      const i = Number(pad.dataset.i);
+      pad.classList.add("lit");
+      setTimeout(()=>pad.classList.remove("lit"), 240);
+      if(i === simonSeq[simonPos]){
+        simonPos++;
+        buildSimonDots();
+        if(simonPos === simonSeq.length){
+          $("simonStatus").textContent = "✓ Perfect memory, detective!";
+          setTimeout(()=>winPuzzle(0), 750);
+        }
+      } else {
+        simonFails++;
+        simonPos = 0;
+        buildSimonDots();
+        $("simonStatus").textContent = "✗ Wrong pad! Watch again…";
+        if(simonFails >= 3) $("simonSkip").classList.remove("hidden");
+        setTimeout(simonPlay, 950);
+      }
+    });
+  });
+});
+
+/* ================= GAME 2: STEADY HANDS ================= */
+const STEADY_ZONES = [26, 18, 12];   // zone width % per stage
+const STEADY_SPEEDS = [0.9, 1.15, 1.4]; // % per frame-ish
+let steadyHits = 0, steadyMisses = 0, steadyPosX = 0, steadyDir = 1;
+let steadyZoneLeft = 30, steadyRAF = null, steadyActive = false;
+
+function steadyStart(){
+  steadyHits = 0; steadyMisses = 0;
+  buildSteadyPips();
+  $("steadySkip").classList.add("hidden");
+  $("steadyStatus").textContent = "Tap STOP when the light is inside the gold zone.";
+  steadyRound();
+}
+
+function buildSteadyPips(){
+  const p = $("steadyPips");
+  p.innerHTML = "";
+  for(let i=0;i<3;i++){
+    const d = document.createElement("div");
+    d.className = "spip" + (i < steadyHits ? " hit" : "");
+    p.appendChild(d);
+  }
+}
+
+function steadyRound(){
+  const zoneW = STEADY_ZONES[steadyHits];
+  steadyZoneLeft = 15 + Math.random() * (85 - zoneW - 15);
+  const zone = $("steadyZone");
+  zone.style.left = steadyZoneLeft + "%";
+  zone.style.width = zoneW + "%";
+  steadyPosX = 0; steadyDir = 1;
+  steadyActive = true;
+  if(steadyRAF) cancelAnimationFrame(steadyRAF);
+  const speed = STEADY_SPEEDS[steadyHits];
+  const tick = ()=>{
+    if(!steadyActive) return;
+    steadyPosX += speed * steadyDir;
+    if(steadyPosX >= 98){ steadyPosX = 98; steadyDir = -1; }
+    if(steadyPosX <= 0){ steadyPosX = 0; steadyDir = 1; }
+    $("steadyMarker").style.left = steadyPosX + "%";
+    steadyRAF = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function steadyStop(){
+  if(!steadyActive) return;
+  steadyActive = false;
+  cancelAnimationFrame(steadyRAF);
+  const zoneW = STEADY_ZONES[steadyHits];
+  const inZone = steadyPosX >= steadyZoneLeft && steadyPosX <= steadyZoneLeft + zoneW - 2;
+  if(inZone){
+    steadyHits++;
+    buildSteadyPips();
+    if(steadyHits >= 3){
+      $("steadyStatus").textContent = "✓ Nerves of steel!";
+      setTimeout(()=>winPuzzle(1), 750);
+      return;
+    }
+    $("steadyStatus").textContent = "✓ Hit! The zone shrinks…";
+  } else {
+    steadyMisses++;
+    $("steadyStatus").textContent = "✗ Missed the zone. Again!";
+    if(steadyMisses >= 6) $("steadySkip").classList.remove("hidden");
+  }
+  setTimeout(steadyRound, 800);
+}
+
+/* ================= GAME 3: THE SHUFFLE ================= */
+const SLOT_X = [4, 37, 70];               // left % for slots 0,1,2
+const SHUF_ROUNDS = [
+  {swaps:6, ms:380},
+  {swaps:9, ms:250}
+];
+let cupSlot = [0,1,2];                     // cupSlot[cupIndex] = slot
+let starCup = 0;
+let shuffleHits = 0, shuffleMisses = 0;
+let shuffleBusy = true;                    // blocks taps during animation
+
+function cupEls(){ return [...document.querySelectorAll("#shuffleStage .cup")]; }
+
+function placeCups(instant){
+  const cups = cupEls();
+  cups.forEach((c,i)=>{
+    if(instant) c.style.transition = "none";
+    c.style.left = SLOT_X[cupSlot[i]] + "%";
+    if(instant){ void c.offsetWidth; c.style.transition = ""; }
+  });
+  const star = $("shuffleStar");
+  if(instant) star.style.transition = "none";
+  star.style.left = SLOT_X[cupSlot[starCup]] + "%";
+  if(instant){ void star.offsetWidth; star.style.transition = ""; }
+}
+
+function buildShufflePips(){
+  const p = $("shufflePips");
+  p.innerHTML = "";
+  for(let i=0;i<2;i++){
+    const d = document.createElement("div");
+    d.className = "spip" + (i < shuffleHits ? " hit" : "");
+    p.appendChild(d);
+  }
+}
+
+function shuffleStart(){
+  shuffleHits = 0; shuffleMisses = 0;
+  $("shuffleSkip").classList.add("hidden");
+  buildShufflePips();
+  shuffleRound();
+}
+
+function shuffleRound(){
+  shuffleBusy = true;
+  cupSlot = [0,1,2];
+  starCup = Math.floor(Math.random()*3);
+  placeCups(true);
+  const cups = cupEls();
+  cups.forEach(c=>c.classList.remove("lifted"));
+  $("shuffleStatus").textContent = "The star hides here…";
+  // 1) lift the star cup to show the star
+  setTimeout(()=>{ cups[starCup].classList.add("lifted"); }, 400);
+  // 2) lower it
+  setTimeout(()=>{ cups[starCup].classList.remove("lifted"); }, 1500);
+  // 3) shuffle
+  setTimeout(()=>{
+    $("shuffleStatus").textContent = "Watch closely…";
+    const {swaps, ms} = SHUF_ROUNDS[shuffleHits];
+    let done = 0;
+    const doSwap = ()=>{
+      if(done >= swaps){
+        shuffleBusy = false;
+        $("shuffleStatus").textContent = "Where is the star? Tap a cup.";
+        return;
+      }
+      // pick two distinct slots and swap the cups occupying them
+      const a = Math.floor(Math.random()*3);
+      let b = Math.floor(Math.random()*3);
+      while(b === a) b = Math.floor(Math.random()*3);
+      const cupA = cupSlot.indexOf(a);
+      const cupB = cupSlot.indexOf(b);
+      cupSlot[cupA] = b;
+      cupSlot[cupB] = a;
+      // adjust swap animation speed
+      cupEls().forEach(c=>c.style.transitionDuration = (ms/1000) + "s");
+      $("shuffleStar").style.transitionDuration = (ms/1000) + "s";
+      placeCups(false);
+      done++;
+      setTimeout(doSwap, ms + 60);
+    };
+    doSwap();
+  }, 2100);
+}
+
+document.addEventListener("DOMContentLoaded", ()=>{
+  cupEls().forEach(cup=>{
+    cup.addEventListener("click", ()=>{
+      if(shuffleBusy) return;
+      shuffleBusy = true;
+      const picked = Number(cup.dataset.cup);
+      const cups = cupEls();
+      cups[picked].classList.add("lifted");
+      if(picked === starCup){
+        shuffleHits++;
+        buildShufflePips();
+        if(shuffleHits >= 2){
+          $("shuffleStatus").textContent = "✓ Eagle eyes! Nothing gets past you.";
+          setTimeout(()=>winPuzzle(2), 900);
+        } else {
+          $("shuffleStatus").textContent = "✓ Found it! Round two — faster now…";
+          setTimeout(shuffleRound, 1300);
+        }
+      } else {
+        shuffleMisses++;
+        // reveal where it actually was
+        setTimeout(()=>cups[starCup].classList.add("lifted"), 350);
+        $("shuffleStatus").textContent = "✗ Empty! It was over there. Again…";
+        if(shuffleMisses >= 4) $("shuffleSkip").classList.remove("hidden");
+        setTimeout(shuffleRound, 1600);
+      }
+    });
+  });
+});
+
+/* ================= GAME 4: PICTURE CODES (4 rounds) ================= */
+const REBUS_ROUNDS = [
+  { pic:"🍯 ➕ 🌙", answers:["honeymoon","honeymoons","honey moon"],
+    hint:"Honey… moon… it's a famous trip newlyweds take. 💍",
+    praise:"✓ HONEYMOON — sweet as it gets." },
+  { pic:"☀️ ➕ 🌸", answers:["sunflower","sunflowers","sun flower"],
+    hint:"Sun… flower… it's tall, yellow, and turns to face the light.",
+    praise:"✓ SUNFLOWER!" },
+  { pic:"🧈 ➕ 🪰", answers:["butterfly","butterflies","butter fly"],
+    hint:"Butter… fly… it starts life as a caterpillar. 🐛",
+    praise:"✓ BUTTERFLY!" },
+  { pic:"🌧️ ➕ 🎀", answers:["rainbow","rainbows","rain bow"],
+    hint:"Rain… bow… look up right after a storm. 🌈",
+    praise:"✓ RAINBOW!" }
+];
+let rebusRound = 0, rebusWrongTotal = 0;
+
+function buildRebusPips(){
+  const p = $("rebusPips");
+  p.innerHTML = "";
+  for(let i=0;i<REBUS_ROUNDS.length;i++){
+    const d = document.createElement("div");
+    d.className = "spip" + (i < rebusRound ? " hit" : "");
+    p.appendChild(d);
+  }
+}
+
+function rebusStart(){
+  rebusRound = 0;
+  rebusWrongTotal = 0;
+  $("rebusSkip").classList.add("hidden");
+  loadRebusRound();
+}
+
+function loadRebusRound(){
+  const r = REBUS_ROUNDS[rebusRound];
+  buildRebusPips();
+  $("rebusPic").textContent = r.pic;
+  $("rebusInput").value = "";
+  $("rebusFeedback").textContent = "";
+  $("rebusFeedback").className = "feedback";
+  $("rebusHintArea").innerHTML = "";
+  $("rebusHintBtn").disabled = false;
+  $("rebusHintBtn").textContent = "Hint for this one";
+}
+
+function tryRebus(){
+  const r = REBUS_ROUNDS[rebusRound];
+  const guess = $("rebusInput").value.toLowerCase().trim().replace(/[^a-z ]/g,"").replace(/\s+/g," ");
+  const fb = $("rebusFeedback");
+  if(!guess) return;
+  if(r.answers.includes(guess) || r.answers.includes(guess.replace(/\s/g,""))){
+    fb.textContent = r.praise;
+    fb.className = "feedback good";
+    rebusRound++;
+    buildRebusPips();
+    if(rebusRound >= REBUS_ROUNDS.length){
+      setTimeout(()=>winPuzzle(3), 850);
+    } else {
+      setTimeout(loadRebusRound, 950);
+    }
+  } else {
+    rebusWrongTotal++;
+    fb.className = "feedback bad";
+    fb.textContent = ["Not that…","Say each picture out loud, then smoosh them together.","Almost? Say it out loud."][Math.min(rebusWrongTotal-1,2)];
+    const card = $("screen-rebus");
+    card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+    if(rebusWrongTotal >= 6) $("rebusSkip").classList.remove("hidden");
+  }
+}
+
+function rebusHint(){
+  const r = REBUS_ROUNDS[rebusRound];
+  $("rebusHintArea").innerHTML = "";
+  const div = document.createElement("div");
+  div.className = "hint-box";
+  div.textContent = "💡 " + r.hint;
+  $("rebusHintArea").appendChild(div);
+  $("rebusHintBtn").disabled = true;
+  $("rebusHintBtn").textContent = "Hint used";
+}
+
+/* ================= GAME 5: LOGIC ================= */
+let logicWrong = 0, logicHintsLeft = 2;
+const LOGIC_HINTS = [
+  "Do the daughters each need their OWN brother?",
+  "The four girls can share a single brother."
+];
+
+function tryLogic(){
+  const guess = $("logicInput").value.toLowerCase().trim();
+  const fb = $("logicFeedback");
+  if(!guess) return;
+  if(guess === "7" || guess === "seven"){
+    fb.textContent = "✓ Seven — mom, dad, four daughters, one shared brother.";
+    fb.className = "feedback good";
+    setTimeout(()=>winPuzzle(4), 900);
+  } else {
+    logicWrong++;
+    fb.className = "feedback bad";
+    fb.textContent = ["Count again…","Careful — this one's a trap.","Think about what the daughters can SHARE."][Math.min(logicWrong-1,2)];
+    const card = $("screen-logic");
+    card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+    if(logicWrong >= 4) $("logicSkip").classList.remove("hidden");
+  }
+}
+
+function logicHint(){
+  if(logicHintsLeft <= 0) return;
+  const div = document.createElement("div");
+  div.className = "hint-box";
+  div.textContent = "💡 " + LOGIC_HINTS[2-logicHintsLeft];
+  $("logicHintArea").appendChild(div);
+  logicHintsLeft--;
+  $("logicHintBtn").textContent = logicHintsLeft>0 ? "Hint (1 left)" : "No hints left";
+  if(logicHintsLeft===0){ $("logicHintBtn").disabled = true; }
+}
+
+/* ================= THE BOARD ================= */
+function renderScramble(justUnlocked){
+  justUnlocked = justUnlocked || [];
+  const area = $("slotsArea");
+  area.innerHTML = "";
+  let flat = 0;
+  TARGET_WORDS.forEach(word=>{
+    const row = document.createElement("div");
+    row.className = "slot-word";
+    for(let i=0;i<word.length;i++){
+      const idx = flat;
+      const s = document.createElement("div");
+      const fill = slotFill[idx];
+      s.className = "slot" + (fill ? (fill.hint ? " filled hinted" : " filled") : "");
+      s.textContent = fill ? fill.ch : "";
+      s.onclick = ()=>{
+        const f = slotFill[idx];
+        if(!f || f.hint) return;
+        bankTiles[f.bankIndex].used = false;
+        slotFill[idx] = null;
+        renderScramble();
+      };
+      row.appendChild(s);
+      flat++;
+    }
+    area.appendChild(row);
+  });
+
+  const bank = $("tileBank");
+  bank.innerHTML = "";
+  bankTiles.forEach((t, bi)=>{
+    const b = document.createElement("button");
+    let cls = "bank-tile";
+    if(t.locked) cls += " locked";
+    else if(t.used) cls += " used";
+    if(justUnlocked.includes(bi)) cls += " flip";
+    b.className = cls;
+    b.textContent = t.locked ? "?" : t.ch;
+    b.onclick = ()=>{
+      if(t.locked || t.used) return;
+      const empty = slotFill.findIndex(f=>f===null);
+      if(empty === -1) return;
+      slotFill[empty] = {ch:t.ch, bankIndex:bi};
+      t.used = true;
+      renderScramble();
+    };
+    bank.appendChild(b);
+  });
+}
+
+function letterHint(){
+  if(letterHintsLeft <= 0) return;
+  let idx = -1;
+  for(let i=0;i<TOTAL_TILES;i++){
+    const f = slotFill[i];
+    if(f === null || (!f.hint && f.ch !== TARGET_FLAT[i])){ idx = i; break; }
+  }
+  if(idx === -1) return;
+  const needed = TARGET_FLAT[idx];
+  if(slotFill[idx] && !slotFill[idx].hint){
+    bankTiles[slotFill[idx].bankIndex].used = false;
+  }
+  const bi = bankTiles.findIndex(t=>!t.locked && !t.used && t.ch === needed);
+  if(bi !== -1) bankTiles[bi].used = true;
+  slotFill[idx] = {ch:needed, hint:true};
+  letterHintsLeft--;
+  $("letterHintBtn").textContent = letterHintsLeft > 0
+    ? "Reveal a letter (" + letterHintsLeft + " left)" : "No reveals left";
+  if(letterHintsLeft === 0){ $("letterHintBtn").disabled = true; }
+  renderScramble();
+}
+
+function checkScramble(){
+  const fb = $("scrambleFeedback");
+  if(slotFill.some(f=>f===null)){
+    fb.textContent = "Fill every slot first, detective.";
+    fb.className = "feedback bad";
+    return;
+  }
+  const built = slotFill.map(f=>f.ch).join("");
+  if(built === TARGET_FLAT){
+    finale();
+  } else {
+    wrongScrambleTries++;
+    fb.className = "feedback bad";
+    const msgs = [
+      "That's not quite a sentence… try again.",
+      "Hmm. The first word is a NAME. Someone you love.",
+      "The last word rhymes with 'segnant'. 😏",
+      "You're circling it. Deep breath, rearrange."
+    ];
+    fb.textContent = msgs[Math.min(wrongScrambleTries-1, msgs.length-1)];
+    const card = $("screen-board");
+    card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+    if(wrongScrambleTries >= 5) $("finalRevealBtn").classList.remove("hidden");
+  }
+}
+
+/* ================= FINALE ================= */
+function finale(){
+  document.body.classList.add("revealed");
+  show("screen-finale");
+  confettiBurst();
+  setTimeout(confettiBurst, 1200);
+  setTimeout(confettiBurst, 2600);
+}
+
+function confettiBurst(){
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const bits = ["🎉","👶","💗","✨","🎀","🍼","💛","🌸"];
+  for(let i=0;i<26;i++){
+    const s = document.createElement("span");
+    s.className = "confetti";
+    s.textContent = bits[Math.floor(Math.random()*bits.length)];
+    s.style.left = Math.random()*100 + "vw";
+    s.style.animationDuration = (2.4 + Math.random()*2.4) + "s";
+    s.style.animationDelay = (Math.random()*0.6) + "s";
+    s.style.fontSize = (16 + Math.random()*18) + "px";
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(), 6000);
+  }
+}
+
+/* Enter key submits on text-input screens */
+document.addEventListener("keydown", e=>{
+  if(e.key !== "Enter") return;
+  if($("screen-rebus").style.display !== "none") tryRebus();
+  else if($("screen-logic").style.display !== "none") tryLogic();
+});
+</script>
+</body>
+</html>
